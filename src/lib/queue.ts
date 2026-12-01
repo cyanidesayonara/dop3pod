@@ -1,6 +1,7 @@
 import { loadShow, type Episode, type Show } from './data.ts';
 import { player } from './player.svelte.ts';
-import { save, saved } from './saved.svelte.ts';
+import { moveQueueItem } from './queue-ops.ts';
+import { save, saved, type Queued } from './saved.svelte.ts';
 
 export const inQueue = (id: string) => saved.queue.some((q) => q.id === id);
 
@@ -15,6 +16,33 @@ export function removeFromQueue(id: string) {
   if (!inQueue(id)) return;
   saved.queue = saved.queue.filter((q) => q.id !== id);
   save();
+}
+
+export function moveInQueue(id: string, delta: -1 | 1) {
+  const next = moveQueueItem(saved.queue, id, delta);
+  if (next.every((q, i) => q.id === saved.queue[i]?.id)) return;
+  saved.queue = next;
+  save();
+}
+
+export function clearQueue() {
+  if (!saved.queue.length) return;
+  saved.queue = [];
+  save();
+}
+
+export async function playQueuedItem(item: Pick<Queued, 'id' | 'show'>): Promise<string> {
+  try {
+    const s = await loadShow(item.show);
+    const e = s.episodes.find((x) => x.id === item.id);
+    if (e) {
+      player.play(s, e);
+      return '';
+    }
+    return 'That episode is no longer in the catalog.';
+  } catch {
+    return "Couldn't load that show. Check your connection.";
+  }
 }
 
 /** Takes queued episodes in order until one can be played. False if none could. */

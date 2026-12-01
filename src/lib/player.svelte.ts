@@ -147,7 +147,7 @@ class Player {
     if (!e || !s || (this.time < 3 && !done)) return;
     this.#lastSave = Date.now();
     const d = this.duration;
-    saved.progress[e.id] = { t: this.time, d, at: Date.now(), show: s.id, title: e.title, done: done || (d > 60 && this.time > d - 15) };
+    saved.progress[e.id] = { t: this.time, d, at: Date.now(), show: s.id, title: e.title, showTitle: s.title, done: done || (d > 60 && this.time > d - 15) };
     save();
   }
 

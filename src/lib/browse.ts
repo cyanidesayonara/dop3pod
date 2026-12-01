@@ -169,8 +169,23 @@ export function filterBrowse(pool: BrowseShow[], language: string, query: string
     .map((x) => x.s);
 }
 
-export type ResumeProgress = { t: number; d: number; at: number; show: string; title: string; done: boolean };
+export type ResumeProgress = { t: number; d: number; at: number; show: string; title: string; showTitle?: string; done: boolean };
 export type ResumeItem = { id: string; p: ResumeProgress; show: Pick<BrowseShow, 'id' | 'title' | 'image' | 'cover' | 'language'> };
+export type HistoryItem = { id: string; p: ResumeProgress; show: Pick<BrowseShow, 'id' | 'title' | 'image' | 'cover' | 'language'> };
+
+function resolveProgressShow(
+  p: ResumeProgress,
+  byId: Map<string, BrowseShow>,
+  favoriteMeta: Record<string, FavoriteMeta>,
+  fallbackToTitle: boolean,
+): Pick<BrowseShow, 'id' | 'title' | 'image' | 'cover' | 'language'> | null {
+  const found = byId.get(p.show);
+  if (found) return found;
+  const m = p.show.startsWith('d-') ? favoriteMeta[p.show] : undefined;
+  if (m) return { id: p.show, title: m.title, image: m.image, cover: '', language: normalizeLang(m.language) };
+  if (fallbackToTitle) return { id: p.show, title: p.showTitle ?? '', image: '', cover: '', language: '' };
+  return null;
+}
 
 export function buildResumeList(
   progress: Record<string, ResumeProgress>,
@@ -182,19 +197,25 @@ export function buildResumeList(
   const items: ResumeItem[] = [];
   for (const [id, p] of Object.entries(progress)) {
     if (p.done || id === currentEpisodeId) continue;
-    const found = byId.get(p.show);
-    if (found) {
-      items.push({ id, p, show: found });
-      continue;
-    }
-    const m = p.show.startsWith('d-') ? favoriteMeta[p.show] : undefined;
-    if (m) {
-      items.push({
-        id,
-        p,
-        show: { id: p.show, title: m.title, image: m.image, cover: '', language: normalizeLang(m.language) },
-      });
-    }
+    const show = resolveProgressShow(p, byId, favoriteMeta, false);
+    if (show) items.push({ id, p, show });
   }
   return items.sort((a, b) => b.p.at - a.p.at).slice(0, 4);
+}
+
+export function buildHistoryList(
+  progress: Record<string, ResumeProgress>,
+  allShows: BrowseShow[],
+  favoriteMeta: Record<string, FavoriteMeta>,
+  limit = 50,
+): HistoryItem[] {
+  const byId = new Map(allShows.map((s) => [s.id, s]));
+  return Object.entries(progress)
+    .sort((a, b) => b[1].at - a[1].at)
+    .slice(0, limit)
+    .map(([id, p]) => ({
+      id,
+      p,
+      show: resolveProgressShow(p, byId, favoriteMeta, true)!,
+    }));
 }

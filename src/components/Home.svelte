@@ -3,9 +3,10 @@
   import { buildBrowseList, buildCategories, buildFavoriteShows, buildLanguages, buildResumeList, filterBrowse, languageLabel } from '../lib/browse.ts';
   import { artwork, clock, day, loadCatalog, loadShow, minutes, type Episode, type Show, type ShowCard } from '../lib/data.ts';
   import { loadDirectory } from '../lib/directory.ts';
+  import { browseState, setBrowseCategory, setBrowseLanguage, setBrowseQuery, showMoreBrowse } from '../lib/browse-state.svelte.ts';
   import { player } from '../lib/player.svelte.ts';
   import { saved, setView } from '../lib/saved.svelte.ts';
-  import { removeFromQueue } from '../lib/queue.ts';
+  import { clearQueue, moveInQueue, playQueuedItem, removeFromQueue } from '../lib/queue.ts';
   import Cover from './Cover.svelte';
   import Dial from './Dial.svelte';
 
@@ -15,10 +16,6 @@
   let ready = $state(false);
   let dirReady = $state(false);
   let dirFailed = $state(false);
-  let query = $state('');
-  let category = $state('All');
-  let language = $state('all');
-  let shown = $state(30);
   let problem = $state('');
 
   async function load() {
@@ -46,9 +43,9 @@
   const favorites = $derived(buildFavoriteShows(allShows, saved.favorites, saved.favoriteShows));
   const categories = $derived(buildCategories(allShows));
   const dial = $derived([...(favorites.length ? ['Favorites'] : []), ...categories]);
-  const current = $derived(dial.includes(category) ? category : 'All');
+  const current = $derived(dial.includes(browseState.category) ? browseState.category : 'All');
   const languages = $derived(buildLanguages(allShows));
-  const currentLanguage = $derived(languages.some((l) => l.id === language) ? language : 'all');
+  const currentLanguage = $derived(languages.some((l) => l.id === browseState.language) ? browseState.language : 'all');
   const categoryPool = $derived(
     current === 'Favorites' ? favorites : current === 'All' ? allShows : allShows.filter((s) => s.category === current),
   );
@@ -57,14 +54,7 @@
     currentLanguage === 'all' ? allShows.length : allShows.filter((s) => s.language === currentLanguage).length,
   );
   const count = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'podcast' : 'podcasts'}`;
-  const filtered = $derived(filterBrowse(categoryPool, currentLanguage, query));
-
-  $effect(() => {
-    void query;
-    void current;
-    void currentLanguage;
-    shown = 30;
-  });
+  const filtered = $derived(filterBrowse(categoryPool, currentLanguage, browseState.query));
 
   const resume = $derived(buildResumeList(saved.progress, allShows, saved.favoriteShows, player.episode?.id));
 
@@ -105,13 +95,13 @@
 </script>
 
 <section class="hero panel">
-  <Dial label="Category" options={dial.map((id) => ({ id, name: id === 'All' ? 'All categories' : id }))} bind:value={() => current, (v) => (category = v)} detail={ready ? count(categoryCount) : '…'} disabled={!ready} />
+  <Dial label="Category" options={dial.map((id) => ({ id, name: id === 'All' ? 'All categories' : id }))} bind:value={() => current, setBrowseCategory} detail={ready ? count(categoryCount) : '…'} disabled={!ready} />
   <div class="pitch">
     <h1><span class="sr">dopepod: </span>Discover and listen to free podcasts on</h1>
     <p class="tiles" aria-hidden="true">{#each 'dopepod' as c, i (i)}<span>{c}</span>{/each}</p>
     <p>A lightweight player that runs in your browser. No account, no sign-up, nothing to install.</p>
   </div>
-  <Dial label="Language" options={languages} bind:value={() => currentLanguage, (v) => (language = v)} detail={ready ? count(languageCount) : '…'} disabled={!ready} />
+  <Dial label="Language" options={languages} bind:value={() => currentLanguage, setBrowseLanguage} detail={ready ? count(languageCount) : '…'} disabled={!ready} />
 </section>
 
 {#if failed}
@@ -145,15 +135,26 @@
 
   {#if saved.queue.length}
     <section class="panel list" aria-labelledby="queue">
-      <h2 id="queue">Up next</h2>
+      <div class="bar-head">
+        <h2 id="queue">Up next ({saved.queue.length})</h2>
+        <button class="btn on-teal" onclick={clearQueue}>Clear</button>
+      </div>
       <ol class="ranked">
         {#each saved.queue as q, i (q.id)}
           <li>
             <span class="dot" aria-hidden="true">{i + 1}</span>
-            <button class="resume" onclick={() => go(q.show, q.id)}>
+            <button class="resume" onclick={async () => { problem = await playQueuedItem(q); }}>
               <span class="grow"><strong>{q.title}</strong><span class="meta">{q.showTitle}</span></span>
             </button>
-            <button class="link" aria-label="Remove {q.title} from the queue" onclick={() => removeFromQueue(q.id)}>Remove</button>
+            <div class="queue-actions">
+              <button class="icon-btn queue-move" disabled={i === 0} aria-label="Move {q.title} up" title="Move up" onclick={() => moveInQueue(q.id, -1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+              </button>
+              <button class="icon-btn queue-move" disabled={i === saved.queue.length - 1} aria-label="Move {q.title} down" title="Move down" onclick={() => moveInQueue(q.id, 1)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
+              </button>
+              <button class="link" aria-label="Remove {q.title} from the queue" onclick={() => removeFromQueue(q.id)}>Remove</button>
+            </div>
           </li>
         {/each}
       </ol>
@@ -190,21 +191,21 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
           </button>
         </div>
-        <input type="search" placeholder="Search podcasts" aria-label="Search podcasts" bind:value={query} />
+        <input type="search" placeholder="Search podcasts" aria-label="Search podcasts" bind:value={() => browseState.query, setBrowseQuery} />
       </div>
     </div>
     <div class="chips" role="group" aria-label="Choose a category">
       {#each dial as c (c)}
-        <button class="chip" aria-pressed={c === current} onclick={() => (category = c)}>{c}</button>
+        <button class="chip" aria-pressed={c === current} onclick={() => setBrowseCategory(c)}>{c}</button>
       {/each}
     </div>
     <div class="browse-meta">
       <p class="meta" role="status">
-        {filtered.length.toLocaleString('en')} {query.trim() ? (filtered.length === 1 ? 'match' : 'matches') : (filtered.length === 1 ? 'podcast' : 'podcasts')}{#if !dirReady && !dirFailed} · Loading full directory…{/if}{#if dirFailed} · Showing featured shows only{/if}
+        {filtered.length.toLocaleString('en')} {browseState.query.trim() ? (filtered.length === 1 ? 'match' : 'matches') : (filtered.length === 1 ? 'podcast' : 'podcasts')}{#if !dirReady && !dirFailed} · Loading full directory…{/if}{#if dirFailed} · Showing featured shows only{/if}
       </p>
       <label class="lang-picker">
         <span class="sr">Language</span>
-        <select aria-label="Language" bind:value={() => currentLanguage, (v) => (language = v)}>
+        <select aria-label="Language" bind:value={() => currentLanguage, setBrowseLanguage}>
           {#each languages as l (l.id)}
             <option value={l.id}>{l.id === 'all' ? l.name : `${l.name} (${l.count.toLocaleString('en')})`}</option>
           {/each}
@@ -213,7 +214,7 @@
     </div>
     {#if filtered.length}
       <ul class={saved.view === 'list' ? 'striped browse-list' : 'grid'}>
-        {#each filtered.slice(0, shown) as s (s.id)}
+        {#each filtered.slice(0, browseState.shown) as s (s.id)}
           <li>
             <a class="card" href="#/show/{s.id}">
               <Cover title={s.title} src={artwork(s)} size={saved.view === 'list' ? 56 : 88} />
@@ -246,11 +247,11 @@
           </li>
         {/each}
       </ul>
-      {#if filtered.length > shown}
-        <p class="more"><button class="btn" onclick={() => (shown += 30)}>Show more ({(filtered.length - shown).toLocaleString('en')} left)</button></p>
+      {#if filtered.length > browseState.shown}
+        <p class="more"><button class="btn" onclick={() => showMoreBrowse(30)}>Show more ({(filtered.length - browseState.shown).toLocaleString('en')} left)</button></p>
       {/if}
     {:else}
-      <p class="notice" role="status">{query.trim() ? `No podcasts match “${query}”.` : 'No podcasts here yet. Try another category or language.'}</p>
+      <p class="notice" role="status">{browseState.query.trim() ? `No podcasts match “${browseState.query}”.` : 'No podcasts here yet. Try another category or language.'}</p>
     {/if}
   </section>
 {/if}

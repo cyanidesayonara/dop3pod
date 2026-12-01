@@ -103,7 +103,7 @@ input[type='search']::placeholder { color: #666; opacity: 1; }
 .ranked .resume { padding-left: 0; }
 .ranked a.grow { color: inherit; text-decoration: none; padding: 0.8rem 0; }
 .ranked a.grow:hover strong { text-decoration: underline; }
-.charts .card { padding-left: 0; }
+.ranked .card { padding-left: 0; }
 .chip[aria-current='page'] { background: var(--teal); color: var(--on-teal); }
 .chips + .chips { padding-top: 0; }
 .dot { flex: none; width: 2.2rem; height: 2.2rem; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -126,6 +126,7 @@ input[type='search']::placeholder { color: #666; opacity: 1; }
 .episode { display: flex; gap: 1rem; align-items: flex-start; padding: 0.9rem 1rem; scroll-margin: 5rem; }
 .episode + .episode { border-top: 1px solid var(--hair); }
 .episode.now, .episode.linked { background: var(--hover); }
+.episode.played > .grow > strong { color: var(--soft); }
 .episode strong { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .episode details { font-size: 0.95rem; overflow-wrap: anywhere; }
 .episode summary { color: var(--accent); cursor: pointer; width: fit-content; padding: 0.25rem 0; }
@@ -142,8 +143,23 @@ footer.with-player { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
 .now-playing { display: flex; gap: 0.8rem; align-items: center; color: inherit; text-decoration: none; min-width: 0; }
 .now-playing strong, .now-playing .meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
 .controls { display: flex; align-items: center; gap: 0.3rem; }
-.extras { display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; min-width: 0; }
+.extras { display: flex; align-items: center; justify-content: flex-end; gap: 0.6rem; min-width: 0; }
 .time { font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue-actions { display: flex; align-items: center; gap: 0.15rem; flex: none; }
+.queue-move { min-width: 2.25rem; min-height: 2.25rem; }
+.queue-move svg { width: 1.1em; height: 1.1em; }
+.queue-btn { display: inline-flex; align-items: center; gap: 0.35rem; height: 2.4rem; padding: 0 0.55rem; background: var(--panel); border: 2px solid var(--line); border-radius: 4px; flex: none; }
+.queue-btn:hover { background: var(--hover); }
+.queue-btn[aria-expanded='true'] { background: var(--teal); color: var(--on-teal); }
+.queue-btn svg { width: 1.2em; height: 1.2em; }
+.queue-drawer { border-bottom: 1px solid var(--hair); background: var(--panel); }
+.queue-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.45rem max(1rem, calc((100vw - 70rem) / 2)); background: var(--teal); color: var(--on-teal); }
+.queue-head :focus-visible { outline-color: #2e2e2e; }
+.queue-head .link { color: inherit; min-height: 2.25rem; }
+.queue-close { min-width: 2.25rem; min-height: 2.25rem; color: inherit; }
+.queue-head .queue-close:hover { background: #0000001f; }
+.queue-list { max-height: min(45vh, 18rem); overflow-y: auto; }
+.queue-list > li { padding-left: max(1rem, calc((100vw - 70rem) / 2)); padding-right: max(0.6rem, calc((100vw - 70rem) / 2)); }
 select { background: var(--panel); border: 2px solid var(--line); border-radius: 4px; height: 2.4rem; padding: 0 0.3rem; }
 input[type='range'] { appearance: none; background: none; margin: 0; height: 1.5rem; cursor: pointer; --track: linear-gradient(to right, var(--teal) var(--p), var(--hair) var(--p)); }
 input[type='range']::-webkit-slider-runnable-track { height: 6px; background: var(--track); border-radius: 3px; }
@@ -184,8 +200,8 @@ input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border-radius
   .episode .grow { flex-basis: calc(100% - 4rem); }
   .episode .link { margin-left: 3.2rem; }
   .episode .link + .link { margin-left: 0; }
-  .extras { gap: 0.5rem; }
-  .sleep { max-width: 9.5rem; }
+  .extras { gap: 0.4rem; }
+  .sleep { max-width: 8.5rem; }
   .player-row { grid-template-columns: 1fr; gap: 0.2rem; padding: 0 1rem 0.5rem; }
   .now-playing { grid-row: 1; }
   .controls { grid-row: auto; }

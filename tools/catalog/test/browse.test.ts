@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildBrowseList, buildCategories, buildFavoriteShows, buildLanguages, buildResumeList, filterBrowse, languageLabel } from '../../../src/lib/browse.ts';
+import { buildBrowseList, buildCategories, buildFavoriteShows, buildHistoryList, buildLanguages, buildResumeList, filterBrowse, languageLabel } from '../../../src/lib/browse.ts';
 import type { ShowCard } from '../../../src/lib/data.ts';
 import type { DirectoryIndex } from '../types.ts';
 
@@ -118,4 +118,26 @@ test('buildResumeList includes featured, directory, and saved fallback shows, sk
   assert.equal(resume[0].show.title, 'Tech Talk');
   assert.equal(resume[2].show.title, 'Chart Only');
   assert.equal(resume[2].show.language, 'id');
+});
+
+test('buildHistoryList resolves featured, directory, favorite, and showTitle fallbacks, sorts and caps by limit', () => {
+  const all = buildBrowseList([card()], dirIndex);
+  const progress = {
+    ep1: { t: 10, d: 100, at: 100, show: 'feat', title: 'Featured Ep', done: false },
+    ep2: { t: 20, d: 200, at: 500, show: 'd-101', title: 'Dir Ep', done: true },
+    ep3: { t: 30, d: 300, at: 300, show: 'd-999', title: 'Chart Fav Ep', done: false },
+    ep4: { t: 40, d: 400, at: 400, show: 'd-404', title: 'Missing Ep', showTitle: 'Saved Show Title', done: true },
+  };
+  const favoriteMeta = {
+    'd-999': { title: 'Chart Only', author: 'Host', image: 'https://c.example/999.jpg', language: 'in', category: 'Music' },
+  };
+
+  const history = buildHistoryList(progress, all, favoriteMeta, 3);
+  assert.deepEqual(history.map((h) => h.id), ['ep2', 'ep4', 'ep3']);
+  assert.equal(history[0].show.title, 'Tech Talk');
+  assert.equal(history[0].show.image, 'https://d.example/101.jpg');
+  assert.equal(history[1].show.title, 'Saved Show Title');
+  assert.equal(history[1].show.image, '');
+  assert.equal(history[2].show.title, 'Chart Only');
+  assert.equal(history[2].show.language, 'id');
 });

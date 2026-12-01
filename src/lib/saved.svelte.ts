@@ -1,7 +1,8 @@
 import { httpsUrl } from '../../tools/catalog/rss.ts';
+import type { Episode, Show } from '../../tools/catalog/types.ts';
 
 // Everything the app remembers, in this browser only. Storage can be blocked or full, so nothing depends on it.
-export type Progress = { t: number; d: number; at: number; show: string; title: string; done: boolean };
+export type Progress = { t: number; d: number; at: number; show: string; title: string; showTitle?: string; done: boolean };
 export type Queued = { id: string; show: string; title: string; showTitle: string };
 export type FavoriteShow = { title: string; author: string; image: string; language: string; category: string };
 export type BrowseView = 'grid' | 'list';
@@ -58,8 +59,12 @@ function read(): Saved {
     const favorites = rawFavorites.filter((id: string) => !id.startsWith('d-') || Boolean(favoriteShows[id]));
     const progress: Saved['progress'] = {};
     for (const [k, p] of Object.entries((v.progress ?? {}) as Record<string, Progress>))
-      if (p && Number.isFinite(p.t) && Number.isFinite(p.d) && Number.isFinite(p.at) && typeof p.show === 'string' && typeof p.title === 'string')
-        progress[k] = { t: p.t, d: p.d, at: p.at, show: p.show, title: p.title, done: !!p.done };
+      if (p && Number.isFinite(p.t) && Number.isFinite(p.d) && Number.isFinite(p.at) && typeof p.show === 'string' && typeof p.title === 'string') {
+        const showTitle = typeof p.showTitle === 'string' && p.showTitle.trim() ? p.showTitle.trim().slice(0, 200) : undefined;
+        progress[k] = showTitle
+          ? { t: p.t, d: p.d, at: p.at, show: p.show, title: p.title, showTitle, done: !!p.done }
+          : { t: p.t, d: p.d, at: p.at, show: p.show, title: p.title, done: !!p.done };
+      }
     return {
       favorites,
       favoriteShows,
@@ -111,6 +116,16 @@ export function syncFavoriteMeta(show: FavoriteShow & { id: string }) {
   if (prev && prev.title === next.title && prev.author === next.author && prev.image === next.image
     && prev.language === next.language && prev.category === next.category) return;
   saved.favoriteShows = { ...saved.favoriteShows, [show.id]: next };
+  save();
+}
+
+export function togglePlayed(show: Pick<Show, 'id' | 'title'>, episode: Pick<Episode, 'id' | 'title' | 'duration'>) {
+  if (saved.progress[episode.id]?.done) {
+    delete saved.progress[episode.id];
+  } else {
+    const d = episode.duration ?? saved.progress[episode.id]?.d ?? 0;
+    saved.progress[episode.id] = { t: d, d, at: Date.now(), show: show.id, title: episode.title, showTitle: show.title, done: true };
+  }
   save();
 }
 

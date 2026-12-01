@@ -1,9 +1,19 @@
 <script lang="ts">
-  import { clock, day } from '../lib/data.ts';
+  import type { DirectoryIndex } from '../../tools/catalog/types.ts';
+  import { buildBrowseList, buildHistoryList } from '../lib/browse.ts';
+  import { artwork, clock, day, loadCatalog, type ShowCard } from '../lib/data.ts';
+  import { loadDirectory } from '../lib/directory.ts';
   import { save, saved } from '../lib/saved.svelte.ts';
+  import Cover from './Cover.svelte';
 
   document.title = 'Last played · dopepod';
-  const played = $derived(Object.entries(saved.progress).sort((a, b) => b[1].at - a[1].at).slice(0, 50));
+  let shows = $state.raw<ShowCard[]>([]);
+  let directory = $state.raw<DirectoryIndex | null>(null);
+  void loadCatalog().then((c) => (shows = c.shows), () => {});
+  void loadDirectory().then((d) => (directory = d), () => {});
+
+  const allShows = $derived(buildBrowseList(shows, directory));
+  const played = $derived(buildHistoryList(saved.progress, allShows, saved.favoriteShows, 50));
 
   function clear() {
     if (!confirm('Forget everything you have played in this browser?')) return;
@@ -19,12 +29,21 @@
   </div>
   {#if played.length}
     <ol class="ranked">
-      {#each played as [id, p], i (id)}
+      {#each played as item, i (item.id)}
         <li>
           <span class="dot" aria-hidden="true">{i + 1}</span>
-          <a class="grow" href="#/show/{p.show}/{id}">
-            <strong>{p.title}</strong>
-            <span class="meta">{p.done ? 'Played' : `${clock(p.t)}${p.d ? ` of ${clock(p.d)}` : ''}`} · {day(new Date(p.at).toISOString())}</span>
+          <a class="card" href="#/show/{item.p.show}/{item.id}">
+            <Cover title={item.show.title || item.p.title} src={artwork(item.show)} size={48} />
+            <span class="grow">
+              <strong lang={item.show.language || undefined}>{item.p.title}</strong>
+              <span class="meta">
+                {[
+                  item.show.title,
+                  item.p.done ? 'Played' : `${clock(item.p.t)}${item.p.d ? ` of ${clock(item.p.d)}` : ''}`,
+                  day(new Date(item.p.at).toISOString()),
+                ].filter(Boolean).join(' · ')}
+              </span>
+            </span>
           </a>
         </li>
       {/each}

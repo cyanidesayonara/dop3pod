@@ -3,7 +3,7 @@
   import { artwork, day, loadShow, minutes, type Episode, type Show } from '../lib/data.ts';
   import { inQueue, toggleQueue } from '../lib/queue.ts';
   import { player } from '../lib/player.svelte.ts';
-  import { saved, syncFavoriteMeta, toggleFavorite } from '../lib/saved.svelte.ts';
+  import { saved, syncFavoriteMeta, toggleFavorite, togglePlayed } from '../lib/saved.svelte.ts';
   import Cover from './Cover.svelte';
 
   let { id, linked }: { id: string; linked: string } = $props();
@@ -91,7 +91,8 @@
     <ul>
       {#each episodes.slice(0, Math.max(shown, linkedAt + 1)) as e (e.id)}
         {@const now = player.isCurrent(e.id)}
-        <li class="episode" class:now class:linked={e.id === linked} id="e-{e.id}">
+        {@const done = !!saved.progress[e.id]?.done}
+        <li class="episode" class:now class:played={done} class:linked={e.id === linked} id="e-{e.id}">
           <button class="round" onclick={() => player.play(s, e)} aria-label="{now && player.playing ? 'Pause' : 'Play'} {e.title}">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               {#if now && player.playing}<path class="fill" d="M7 5h4v14H7zM13 5h4v14h-4z" />{:else}<path class="fill" d="M8 5v14l11-7z" />{/if}
@@ -105,6 +106,7 @@
             {/if}
           </div>
           <button class="link" aria-pressed={inQueue(e.id)} aria-label="Play {e.title} next" disabled={now} onclick={() => toggleQueue(s, e)}>{inQueue(e.id) ? 'Queued' : 'Queue'}</button>
+          <button class="link" aria-pressed={done} aria-label="Mark {e.title} as {done ? 'unplayed' : 'played'}" onclick={() => togglePlayed(s, e)}>{done ? 'Mark unplayed' : 'Mark played'}</button>
           <button class="link" onclick={() => share(e)} aria-label="Copy link to {e.title}">{copied === e.id ? 'Copied' : 'Link'}</button>
         </li>
       {:else}

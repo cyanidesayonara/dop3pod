@@ -2,8 +2,7 @@
 
 A lightweight podcast player that runs entirely in your browser. No account, no server, nothing to install.
 
-Browse a hand-picked catalog in four languages, queue episodes, change speed, set a sleep timer, keep favorites and
-pick up where you left off.
+Browse and search podcasts across languages, manage an Up Next queue, mark episodes played, change speed, set a sleep timer, keep favorites and pick up where you left off.
 Everything it remembers stays in your browser.
 
 ## How it works

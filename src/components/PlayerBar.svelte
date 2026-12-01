@@ -1,18 +1,61 @@
 <script lang="ts">
   import { artwork, clock } from '../lib/data.ts';
   import { player } from '../lib/player.svelte.ts';
+  import { clearQueue, moveInQueue, playQueuedItem, removeFromQueue } from '../lib/queue.ts';
   import { saved } from '../lib/saved.svelte.ts';
   import Cover from './Cover.svelte';
 
   const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
   let drag = $state<number | null>(null);
+  let queueOpen = $state(false);
+  let queueError = $state('');
   $effect(() => { void player.episode; drag = null; });
+  $effect(() => { void saved.queue; void queueOpen; queueError = ''; });
   const shown = $derived(drag ?? player.time);
   const pct = $derived(player.duration ? Math.min(100, (shown / player.duration) * 100) : 0);
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && queueOpen) queueOpen = false; }} />
+
 {#if player.episode && player.show}
   <section class="player" aria-label="Player">
+    {#if queueOpen}
+      <div class="queue-drawer" id="player-queue" role="region" aria-label="Up next">
+        <div class="queue-head">
+          <strong>Up next ({saved.queue.length})</strong>
+          <div class="queue-actions">
+            {#if saved.queue.length}<button class="link" onclick={clearQueue}>Clear</button>{/if}
+            <button class="icon-btn queue-close" aria-label="Close queue" title="Close" onclick={() => (queueOpen = false)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+            </button>
+          </div>
+        </div>
+        {#if queueError}<p class="player-error" role="alert">{queueError}</p>{/if}
+        {#if saved.queue.length}
+          <ol class="ranked queue-list">
+            {#each saved.queue as q, i (q.id)}
+              <li>
+                <span class="dot" aria-hidden="true">{i + 1}</span>
+                <button class="resume" onclick={async () => { queueError = await playQueuedItem(q); }}>
+                  <span class="grow"><strong>{q.title}</strong><span class="meta">{q.showTitle}</span></span>
+                </button>
+                <div class="queue-actions">
+                  <button class="icon-btn queue-move" disabled={i === 0} aria-label="Move {q.title} up" title="Move up" onclick={() => moveInQueue(q.id, -1)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+                  </button>
+                  <button class="icon-btn queue-move" disabled={i === saved.queue.length - 1} aria-label="Move {q.title} down" title="Move down" onclick={() => moveInQueue(q.id, 1)}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7" /></svg>
+                  </button>
+                  <button class="link" aria-label="Remove {q.title} from the queue" onclick={() => removeFromQueue(q.id)}>Remove</button>
+                </div>
+              </li>
+            {/each}
+          </ol>
+        {:else}
+          <p class="notice" role="status">Queue is empty. Use Queue on any episode to play it next.</p>
+        {/if}
+      </div>
+    {/if}
     {#if player.error}
       <p class="player-error" role="alert">
         {player.error}
@@ -52,6 +95,10 @@
       </div>
       <div class="extras">
         <span class="time">{clock(shown)} / {clock(player.duration)}</span>
+        <button class="queue-btn" aria-expanded={queueOpen} aria-controls="player-queue" aria-label="Up next ({saved.queue.length})" title="Up next" onclick={() => (queueOpen = !queueOpen)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+          {#if saved.queue.length}<span class="num">{saved.queue.length}</span>{/if}
+        </button>
         <select class="sleep" aria-label="Sleep timer" value={player.sleep} onchange={(e) => player.setSleep(e.currentTarget.value)}>
           <option value="">Sleep off</option>
           {#each ['15', '30', '45', '60'] as m (m)}<option value={m}>Sleep {player.sleep === m ? player.sleepLeft : m}m</option>{/each}
