@@ -86,6 +86,7 @@
 <footer class:with-player={player.episode}>
   Episodes stream straight from their publishers. dopepod stores nothing about you outside this browser.
   <a href="https://github.com/cyanidesayonara/dop3pod">Source</a>
+  <a href="https://ko-fi.com/santtunykanen">Leave a tip on Ko-fi</a>
 </footer>
 
 <PlayerBar />

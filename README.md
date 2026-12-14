@@ -40,6 +40,10 @@ Keys while listening: <kbd>K</kbd> play or pause, <kbd>J</kbd> back 15 seconds, 
    history, up to commit [`92ffd4c`](https://github.com/cyanidesayonara/dop3pod/tree/92ffd4c002a9dc4c05a3980c5833b6c2e61c82ef).
 3. This one, with the original look and no servers to look after.
 
+## Support
+
+If you find this useful, you can leave a [tip on Ko-fi](https://ko-fi.com/santtunykanen).
+
 ## License
 
 [MIT](LICENSE). The Orbitron and Exo 2 fonts are under the SIL Open Font License; see [`public/fonts`](public/fonts).
