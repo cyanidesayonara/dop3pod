@@ -5,7 +5,7 @@ It follows the AGENTS.md open standard (https://agents.md).
 
 ## Project Overview
 
-**dopepod** is a static, zero-backend podcast player built with TypeScript, Svelte, and Vite, deployed to GitHub Pages. A scheduled GitHub Action builds the daily catalog and monthly directory JSON into `public/data/`.
+**dopepod** is a static, zero-backend podcast player built with TypeScript, Svelte, and Vite, deployed to GitHub Pages. A scheduled GitHub Action builds the daily catalog and weekly directory JSON into `public/data/`.
 
 ## Verification
 
